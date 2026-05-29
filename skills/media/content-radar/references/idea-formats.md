@@ -77,8 +77,12 @@ The saved `YYYY-MM-DD-content-radar.md` should be:
 Niche: <niche> · Formats: <formats> · <N> ideas
 
 ## Trending angles this cycle
-- <angle 1 — one line + why now>
+- <angle 1 — one line + why now> · <momentum tag + numbers if LunarCrush on>
 - <angle 2 …>
+
+(Momentum tag is one of 📈 Rising / 🔥 Peaking / 💤 Saturated / 🌱 Emerging,
+with the key LunarCrush numbers, e.g. "📈 Rising — interactions 1.2M→3.4M / 1m,
+creators +40%". Omit the tag entirely when no LunarCrush key is configured.)
 
 ## Ideas
 <formatted ideas grouped by angle>

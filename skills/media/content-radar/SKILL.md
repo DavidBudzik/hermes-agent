@@ -5,10 +5,11 @@ version: 1.0.0
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [content, ideation, research, web, scraping, newsletter, short-form, youtube, tiktok]
+    tags: [content, ideation, research, web, scraping, newsletter, short-form, youtube, tiktok, lunarcrush, social-momentum]
     category: media
     related_skills: [youtube-content, ideation]
     requires_toolsets: []
+    optional_mcp: [lunarcrush]
 ---
 
 # Content Radar
@@ -83,10 +84,56 @@ source (noting it on stderr) so a run always produces output. For a different
 niche, pass `--config` with a JSON map of `{key: [label, type, url]}` where
 `type` is `"rss"` or `"hn"`.
 
-**Optional enrichment — social trend signal.** If a social-listening tool (e.g.
-LunarCrush) is connected, pull topic/keyword time-series for the niche to rank
-angles by momentum (rising vs. saturated). Treat this as a tiebreaker, not the
-primary source.
+## Enrichment — LunarCrush social momentum (optional)
+
+When the LunarCrush MCP server is connected **with a valid API key /
+subscription**, use it to rank candidate angles by real social momentum (rising
+vs. saturated) instead of guessing. This turns "what's new" into "what's new AND
+gaining attention" — the difference between an idea that lands and one that's
+already played out.
+
+> **Requires a key.** Without a LunarCrush subscription every call returns
+> "Subscription required". If so, skip this whole section and rank angles on
+> freshness + audience fit alone (Workflow step 4). Never block the run on it,
+> and never invent metrics.
+>
+> **Setup:** get a key from https://lunarcrush.com/pricing, then attach it to the
+> LunarCrush MCP server in your Hermes config (the server's `env`/headers, e.g.
+> `LUNARCRUSH_API_KEY`). Verify with the server's `auth` tool — it should report
+> an active subscription instead of "Not authenticated".
+
+Topics accept arbitrary strings, so tech/AI works (e.g. `artificial
+intelligence`, `ai agents`, `openai`, `nvidia`, `$nvda`). Useful calls:
+
+- **Snapshot a topic** — `topic(topic="ai agents")` → current `interactions`,
+  `posts_active`, `contributors_active`, `sentiment`, `social_dominance`,
+  `topic_rank`. Good for a one-shot "how big is this right now".
+- **Momentum (the important one)** — `topic_time_series(topic="ai agents",
+  interval="1m", metrics=["interactions","posts_created","sentiment",
+  "contributors_active"])`. Compare the last few points to the start of the
+  window: rising interactions + rising creators = an angle on the way up.
+- **Exact phrase** — `keyword_time_series(keyword="<phrase>", interval="1m")`
+  when an angle hinges on a specific term, optionally per `network`
+  (x, tiktok, youtube, reddit, news) to match your platform.
+- **What's hot in the category** — `list(category="technology-brands",
+  sort="interactions", limit=20)` to discover topics you didn't scrape.
+- **Driving narrative** — `topic_posts(topic="ai agents", interval="1w",
+  limit=20)` to see the actual posts powering the metric (great raw material
+  for hooks).
+
+**Momentum heuristic** — for each candidate angle, map it to its closest
+LunarCrush topic/keyword, pull the `1m` time series, and tag it:
+
+- 📈 **Rising** — interactions and `contributors_active` trending up over the
+  window. Prioritize these.
+- 🔥 **Peaking** — very high interactions but flat/declining slope. Cover fast or
+  find a contrarian take.
+- 💤 **Saturated/declining** — high volume, falling slope. Skip or go niche.
+- 🌱 **Emerging** — low absolute volume but sharp upward slope. High-upside bet.
+
+Record the tag + the key numbers next to each angle in the brief so the ranking
+is auditable. Match `network` to the user's platform when it matters
+(short-form → tiktok/youtube; newsletter → news/x).
 
 ## Workflow
 
@@ -94,8 +141,10 @@ primary source.
 2. **Scrape** via Path A or B. Aim for 15–40 raw items.
 3. **Cluster into angles** — group items into 3–6 storylines. A good angle has a
    clear *why now* (a release, a number, a shift, a debate).
-4. **Score angles** — by freshness, audience fit, and (if available) social
-   momentum. Keep the top angles that cover `count` ideas.
+4. **Score angles** — by freshness, audience fit, and (if a LunarCrush key is
+   configured) social momentum via the Enrichment section's heuristic. Prefer
+   📈 Rising and 🌱 Emerging angles; tag each kept angle. Keep the top angles
+   that cover `count` ideas.
 5. **Generate ideas** in the requested formats using the templates in
    `references/idea-formats.md`. Every idea must be specific (real names, real
    numbers) and immediately producible — no generic "Top 5 AI tools" filler.
